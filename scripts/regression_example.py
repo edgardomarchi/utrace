@@ -2,9 +2,9 @@ import logging
 import os
 
 import numpy as np
-import pandas as pd 
-from sklearn.model_selection import train_test_split
+import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
 from sklearn.neural_network import MLPRegressor
 
 from utrace import UncertaintyQuantifier
@@ -164,9 +164,9 @@ def run(dataset_dict: dict, model_names: dict, eps_fractions: np.ndarray,
                     filepath = os.path.join(output_dir, filename)
                     df_res.to_csv(filepath, index = False)
 
-            except Exception as e:
-                logger.error("Failed on datast %s with model %s: %s", 
-                             d_name, m_name, e, exc_info = True)
+            except Exception:
+                logger.exception("Failed on dataset %s with model %s", 
+                             d_name, m_name)
                 continue
 
     if all_experiments:
