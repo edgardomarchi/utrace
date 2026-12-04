@@ -8,12 +8,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from utrace import UncertaintyQuantifier
-from utrace.utils.regression_data import(
+from utrace.utils.regression_data import (
     generate_regression_dataset,
-    regression_function,
-    regression_model,
 )
-
 
 # =============================================================================
 # Configuration
