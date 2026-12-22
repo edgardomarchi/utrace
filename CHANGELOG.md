@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+Upgrading from 0.3.x: existing classification code keeps working. Nothing public is removed or
+renamed, no new dependency is required, and the results of `calibrate`, `tune_alpha`,
+`get_uncertainty`, `predict` and `uncertainty_at` (the default `U_delta` included) are bit-for-bit
+those of 0.3.0. One thing can break code that reaches into the object: `uq.score_` is now a score
+object (`LAC()`, with `name`, `evaluate`, ...), not the `lac` function, and it is not callable, so
+code that calls it, or compares it with that function, must change. Everything else is new and
+optional: `score='abs_error'`, the `tol`/`target_ratio`/`bound` arguments, `uncertainty_budget`,
+`Betting`. (The `eps=` alias listed under Deprecated first appears in this release; no 0.3.x code
+uses it.)
+
 ### Added
 - Regression: `UncertaintyQuantifier(score='abs_error')` quantifies the uncertainty of a regression
   model's point predictions with the absolute residual `|y - y_hat|`. An error is a prediction
@@ -266,7 +278,8 @@ explicitly instead.
 
 Initial release.
 
-[Unreleased]: https://github.com/edgardomarchi/utrace/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/edgardomarchi/utrace/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/edgardomarchi/utrace/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/edgardomarchi/utrace/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/edgardomarchi/utrace/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/edgardomarchi/utrace/releases/tag/v0.1.0
