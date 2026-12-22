@@ -161,6 +161,10 @@ Out of scope for the current script-migration work. Recorded here so the context
   `utrace.utils.regression_data.datasets` fails in a plain install; ruff also reports its two
   imports unused. It belongs to the regression examples work: move it to `scripts/`, or make the
   import lazy. Not done in the score-objects change, which leaves the examples untouched.
+  [RESOLVED] The package moved, unchanged, to `scripts/regression_data/` (the example data
+  generation is not part of the method). `scripts/regression_example.py`,
+  `scripts/regression_montecarlo.py` and `notebooks/periodic_verification_x_measurement.py` import
+  it from there; the wheel no longer contains it.
 
 - **Remove the `eps` alias in 0.5.0.** `get_uncertainty`, `tune_alpha` and `uncertainty_at` accept
   `eps=` as a deprecated alias of `tol=` (`DeprecationWarning`; `TypeError` if both are given),

@@ -6,11 +6,11 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-
-from utrace import UncertaintyQuantifier
-from utrace.utils.regression_data import (
+from regression_data import (
     generate_regression_dataset,
 )
+
+from utrace import UncertaintyQuantifier
 
 # =============================================================================
 # Configuration

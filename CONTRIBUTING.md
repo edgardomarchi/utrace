@@ -333,6 +333,10 @@ lower, upper = uq.predict(y_hat_test)                           # (lower, upper)
   removed in 0.5.0.
 - `classes=` is classification only (`Score.uses_classes`); with `'abs_error'` it raises
   `ValueError` at construction.
+- The synthetic and UCI data generators of the regression examples live in `scripts/regression_data/`,
+  not in the installed package: they need `scikit-learn`, which only the `dev*` groups carry.
+  `scripts/regression_example.py`, `scripts/regression_montecarlo.py` and
+  `notebooks/periodic_verification_x_measurement.py` import them from there.
 
 A new score is a `Score` subclass, a `@dataclass(frozen=True)` with no fields (its description in
 `ClassVar`s), so all instances are equal and it can be a static argument of the jitted functions.

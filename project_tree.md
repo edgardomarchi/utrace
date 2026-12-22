@@ -31,6 +31,9 @@
 │   ├── MNIST_example.py
 │   ├── MNIST_test_convergence.py
 │   ├── MNIST_test_coverage.py
+│   ├── regression_data
+│   │   ├── datasets.py
+│   │   └── __init__.py
 │   ├── regression_example.py
 │   └── setsize_analysis.py
 ├── src
@@ -54,9 +57,6 @@
 │           │   ├── __init__.py
 │           │   ├── model_wrapper.py
 │           │   └── transforms.py
-│           ├── regression_data
-│           │   ├── datasets.py
-│           │   └── __init__.py
 │           ├── tensors.py
 │           ├── utils_jax.py
 │           └── utils.py

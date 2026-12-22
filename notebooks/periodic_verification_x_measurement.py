@@ -63,7 +63,11 @@ from scipy.stats import beta, binomtest, fisher_exact, mannwhitneyu
 
 import utrace
 from utrace import UncertaintyQuantifier
-from utrace.utils.regression_data import (
+
+# `regression_data` lives in scripts/ (example data generation, not part of the installed package).
+_cwd = Path.cwd().resolve()
+sys.path.insert(0, str(next(q for q in [_cwd, *_cwd.parents] if (q / "scripts" / "regression_data").is_dir()) / "scripts"))
+from regression_data import (  # noqa: E402
     regression_function,
     regression_model,
 )

@@ -179,7 +179,7 @@ def run(dataset_dict: dict, model_names: dict, eps_fractions: np.ndarray,
 
 if __name__ == "__main__":
 
-    import utrace.utils.regression_data.datasets as data
+    import regression_data.datasets as data
 
     logging.basicConfig(level = logging.INFO,
                         format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s")
