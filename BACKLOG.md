@@ -148,6 +148,106 @@ Out of scope for the current script-migration work. Recorded here so the context
   `(2,)`: `UncertaintyQuantifier._label_range` then reports `K = 2`, which these scores' (no-op)
   `check_label_range` must ignore, as `AbsResidual`'s does.
 
+- **`AbsResidual` search: the `alpha = 1` end is never evaluated.** `_search_uncertainty`
+  (`uncertaintyQuantifier.py`) starts at `alpha = 1.0` without evaluating it and bisects downwards,
+  so the iterates lie in `(0, 1)`; only the floor `1/(N+1)` is evaluated apart from them. With
+  `score='abs_error'`, when `alpha = 1` is the only feasible alpha (all calibration residuals but
+  the smallest exceed `tol / target_ratio`, and the smallest covers a tuning sample), the search
+  reports `SearchStatus.INFEASIBLE`, although the values it returns for that status (`alpha = 1`,
+  `U = 1`) are the right ones; `CONVERGED` would be the correct status. Checked on `N = 21`
+  residuals `[0.1, 1.0 ... 2.0]`, `tol = 0.5`, `target_ratio = 1`: `q_hat(alpha = 1) = 0.1 <= tol`,
+  yet the status is `INFEASIBLE`. It matters because `INFEASIBLE` is documented as "no alpha meets
+  the target", and a caller that stops on it discards a valid, if extreme, answer. Fixing it means
+  evaluating `alpha = 1` once (as the floor already is) and letting it count as a feasible iterate;
+  the shared search also serves `LAC`, whose boundary behaviour at `alpha = 1` was not examined, so the
+  change needs its own golden check.
+  The closed form of "Closed form for constant `pi`" would remove this and the next entry.
+
+- **`AbsResidual` search: the feasible set can be a bounded interval.** The search metric is `0`
+  when no tuning sample is covered (`AbsResidual.evaluate`), so at large alpha, where `q_hat` is
+  small, the metric can fall below `target_ratio` again: the feasible set is `[alpha*, alpha_end)`
+  and not `[alpha*, 1]`. The bisection (`_search_uncertainty`, docstring: "the feasible alphas form
+  an upper interval") assumes an upper interval, steps up from an uncovered iterate, and can miss
+  the feasible set altogether. Constructed case: `N = 100` calibration residuals `|N(0, 1)|`, 60
+  tuning residuals all `> 1`, `tol = 1.5`, `target_ratio = 1`: the feasible alphas are about
+  `[0.13, 0.34]`, the first iterate `alpha = 0.5` has no covered tuning sample, and the search
+  returns `INFEASIBLE`. It also happens on exchangeable data when the tuning set is tiny: in a
+  sweep of 563 random cases with `N = 20` and 3 to 5 tuning samples that had a non-empty feasible
+  set, 37 were reported `INFEASIBLE` although feasible alphas below 1 existed. Larger tuning sets were not
+  measured. Fixing it means either the closed form of
+  "Closed form for constant `pi`" (the feasible set is then known exactly) or a search that treats
+  "no covered sample" as unknown rather than as a metric of 0.
+
+- **`AbsResidual` search: exact ties `tol / q_hat = target_ratio`.** Feasibility is decided by
+  `metric >= target` on the floating-point mean of `pi` over covered tuning samples
+  (`AbsResidual.evaluate`/`feasible`). When `tol / q_hat` equals `target_ratio` exactly, every
+  covered `pi` equals `target_ratio`, but the mean of `m` equal floats is often not that float:
+  for `target_ratio = 0.3`, `q_hat = 1.2647...` and `m = 46` the mean is `0.2999999999999999`,
+  which is below the target, so the order statistic is declared infeasible. Measured: of 17 578
+  random exact ties with `m` up to 60, 10 712 had a mean below the target; end to end with
+  `get_uncertainty` (`N = 40`, 30 tuning samples), 255 of 364 exact ties made the search settle on
+  a strictly smaller `q_hat` than the tied order statistic, i.e. a larger alpha than the exact
+  comparison gives. The effect is one grid step of alpha, but it makes the result depend on the
+  number of covered samples. Fixing it means a small relative tolerance on the comparison, or
+  comparing `q_hat` with `tol / target_ratio` directly, which is exact on the order statistics
+  (for the fixed window the metric depends on `q_hat` only).
+  The closed form of "Closed form for constant `pi`" (with `AbsResidual` and the fixed window) is
+  `alpha* = (g + 2) / (n + 1)` with the current, shifted quantile index (see "Quantile index" in
+  CONTRIBUTING.md), where `g = #{r_i > tol / target_ratio}` over the `n` calibration residuals. It
+  was checked against the bisection (`max_iters = 40`, `n = 20`, `target_ratio` in `{1, 0.8, 0.5}`,
+  every `g` from 0 to `n`): equal in every `CONVERGED` case. The edges: `g = 0` is
+  `FLOOR_LIMITED` and the search returns `1/(n+1)` (not `2/(n+1)`); `g = n - 1` gives `1.0`, which
+  the search reports as `INFEASIBLE` (the first entry above); `g = n` is genuinely infeasible. It
+  needs at least one covered tuning sample. It removes the first two entries here and, with an
+  exact comparison on `g`, the third.
+
+- **The search criterion is not monotone in `alpha` when `pi` varies per sample.** For `AbsResidual`
+  with the fixed window `pi = min(1, tol / q_hat)` is the same for every covered sample, so the
+  metric grows with alpha wherever a sample is covered. For scores whose `pi` differs between
+  samples (normalized CP with `q_hat * sigma_hat`, CQR; neither is in the package yet), the mean of
+  `pi` over the covered tuning samples is no longer monotone: as alpha grows `q_hat` shrinks, every
+  `pi` grows, but the set of covered samples also shrinks, and it loses the samples with the
+  highest `pi` first when they are the ones with the narrowest intervals. Checked on a numpy model of
+  normalized CP (calibration 500, tuning 2000, `sigma` uniform in `[0.2, 3]`, `tol = 0.8`): the mean
+  decreased 4.4 times per alpha curve on average over 20 curves. The bisection's upper-interval
+  assumption (`_search_uncertainty`) then fails, and it can return an alpha that is not the
+  smallest feasible one, or `INFEASIBLE`. Relevant before those scores are added: the entry
+  "Order-statistic search" (a search on the order-statistic index, still assuming an upper
+  interval) would not cover it by itself, but it is the natural place to also scan or bracket
+  non-monotone metrics; see also "CQR and normalized CP as `IntervalScore` subclasses", whose
+  subclasses need this search.
+
+- **`Betting` can give a negative margin in `uncertainty_budget`.** `Betting` is valid at every
+  sample size, so its lower bound can sit above the final sample mean. In `_single_estimand`
+  (`uncertaintyQuantifier.py`) the `margin` component is `mean - lower` with `lower` clipped only
+  from below at 0, so it is then negative. Checked on 3000 random samples of values in `[0, 1]`
+  (sizes 30, 100, 300; Beta, Bernoulli and clipped normal values; `delta = 0.05`): `lower` exceeded
+  the sample mean in 5, a rate of about 0.2 %, by up to 0.029. It is not a bug of the bound, but the
+  documentation of the budget presents the margin as a non-negative statistical cost, and a
+  diagnostic that reads `selection + margin < 0` as a violation of the uniform-selection
+  assumption can fire when the assumption holds. Open: how to present it (document it, clip it in
+  the display only, or use a fixed-`n` variant of the bound).
+
+- **`DEFAULT_BOUND` is exported from `utrace.bounds` but not from `utrace`.** `bounds.__all__`
+  lists it, but `src/utrace/__init__.py` (which defines no `__all__`) imports `Betting`, `Bound`,
+  `EmpiricalBernstein`, `Hoeffding`, `SampleStats` and `Tightest` from `bounds` and not
+  `DEFAULT_BOUND`, so `utrace.DEFAULT_BOUND` raises `AttributeError` and users reach it as
+  `utrace.bounds.DEFAULT_BOUND`. It is the object the default of `uncertainty_at` resolves to, and
+  anyone composing `Tightest` with another member starts from it. Decide whether to re-export it at
+  the top level; the question is whether the top-level namespace should mirror every public name
+  of `bounds`. Adding it is one import line plus an entry in the CHANGELOG, and does not change any
+  result.
+
+- **No public `q_hat`.** The quantifier keeps the conformal quantile only in private state
+  (`self._state.q_hat`, set by the `alpha` setter); there is no `q_hat` attribute
+  (`hasattr(uq, 'q_hat')` is `False`). A user who wants it, for instance to store it for periodic
+  verification or to compare it with `tol`, has to set `uq.alpha` and read it back through
+  `predict` (for `'abs_error'`, half the width of the interval). The docstrings of
+  `get_uncertainty`, `tune_alpha` and `uncertainty_at` also say they do not set `self.q_hat`, which
+  names an attribute users cannot see. Decide whether to expose it as a read-only property, and
+  under which name (`q_hat` matching the docstrings, or a name that says it depends on the current
+  `alpha`); until then those docstring sentences should say `alpha` and the internal quantile.
+
 - **Missing `N == 0` guard on the tuning path; `NaN` search metric.** `uncertainty_at` raises when
   the instance is not calibrated, but `get_uncertainty`/`tune_alpha` do not check `N == 0` and run
   the search on an empty buffer. Whether that (or `NaN` model outputs) can produce a `NaN` search
