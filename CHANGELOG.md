@@ -108,6 +108,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `notebooks/model_comparison.py` (jupytext) puts the full-mode results of the two models of each
   dataset side by side. It recomputes nothing: it reads the four results files from
   `notebooks/_build/`.
+- `notebooks/periodic_verification_x_measurement.py` (jupytext) is the regression counterpart of the
+  periodic-verification notebooks: it commissions one frozen `UncertaintyQuantifier(score='abs_error')`
+  on a synthetic regression problem, `Y = f(X) + noise`, and verifies it periodically while the
+  covariate is degraded by sensor noise (`x_noise`) or quantization (`x_quantization`). It follows
+  coverage, `U`, `U_empirical` and `U_delta` and the split of `U_delta` into its structural,
+  coverage and `EC` terms, frozen against recalibrated, and checks the false-alarm rate of the
+  label-free alarms on clean data. `UTRACE_REG_QUICK=0` runs the full version (30 repetitions; 3 by
+  default). It needs the `notebooks` group, `matplotlib`/`pandas` (`viz`), `scipy` and `scikit-learn`
+  (in the `dev*` groups); results and figures go to `notebooks/_build/`.
+- `scripts/regression_montecarlo.py` repeats, for each tolerance of a grid, a split of independent
+  calibration, tuning, verification and large reference sets of synthetic regression data
+  (heteroskedastic noise by default; the settings are constants at the top of the file). Each
+  repetition tunes alpha with `get_uncertainty`, evaluates it with `uncertainty_at(..., delta=...)`
+  and compares `U*`, `U`, `U_empirical` and `U_delta` with the uncertainty measured on the reference
+  set; it prints a mean and 5th/95th percentile summary and plots it. `scripts/regression_example.py`
+  runs the same kind of experiment on the dataset generators and a scikit-learn model.
+- The synthetic and UCI data generators of the regression examples live in
+  `scripts/regression_data/`, not in the installed package: they need `scikit-learn`, which only the
+  `dev*` groups carry. `scripts/regression_example.py` and the regression notebook now call the
+  package with `tol=` (not the deprecated `eps=`), so they run without a `DeprecationWarning`; their
+  output labels are unchanged.
 - The notebooks are not part of the installed package.
 
 ## [0.3.0] - 2026-10-17
