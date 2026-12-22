@@ -55,7 +55,7 @@ def process_single_split(n_iter, X_ref, y_ref, black_box_model, eps_values,
             # Estimate risk level (U_star) and optimal alpha via JAX search
             U_star, opt_alpha = uq.get_uncertainty(
                 softmax = y_hat_tune, y = y_tune,
-                eps = eps, target_ratio = eta)
+                tol = eps, target_ratio = eta)
 
             '''
             min_alpha = 1.0/len(y_cal)

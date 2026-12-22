@@ -492,7 +492,7 @@ def commission(rep: int, deg_type: str = DEGRADATION) -> dict:
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        alpha0 = float(uq.tune_alpha(tune_data["y_hat"], tune_data["y"], eps=eps, 
+        alpha0 = float(uq.tune_alpha(tune_data["y_hat"], tune_data["y"], tol=eps, 
                                      target_ratio = TARGET_RATIO, max_iters = 100))
 
     uq.alpha = alpha0
@@ -584,7 +584,7 @@ def verify_recalibrated(rep: int, deg_type: str, deg_id: int, level_idx: int, le
     uq.calibrate(cal_data["y_hat"], cal_data["y"])
     with warnings.catch_warnings(record=True):
         warnings.simplefilter("always")
-        alpha_star = float(uq.tune_alpha(tune_data["y_hat"], tune_data["y"], eps=eps, target_ratio=TARGET_RATIO, max_iters=100))
+        alpha_star = float(uq.tune_alpha(tune_data["y_hat"], tune_data["y"], tol=eps, target_ratio=TARGET_RATIO, max_iters=100))
 
     uq.alpha = alpha_star
     ev_res = evaluate_uq(uq, eval_data, alpha=alpha_star, eps=eps, delta=DELTA)
