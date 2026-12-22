@@ -10,6 +10,7 @@ import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
 
+import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
@@ -370,6 +371,16 @@ _FROZEN = [
 ]
 
 
+def _assert_frozen(got, expected, field):
+    """Exact on CPU, where the values were frozen. A GPU reduction may round differently (one ulp
+    on CUDA), so there floats get the tolerance of the device-reconciliation tests; integers stay
+    exact."""
+    if jax.default_backend() == "cpu" or isinstance(expected, int):
+        assert got == expected, field
+    else:
+        np.testing.assert_allclose(got, expected, rtol=1e-12, atol=1e-15, err_msg=field)
+
+
 @pytest.mark.parametrize("seed, K, N, Bt, Be, classes, expected", _FROZEN)
 def test_classification_values_bit_for_bit(seed, K, N, Bt, Be, classes, expected):
     p, y = _clf(seed, K, N + Bt + Be)
@@ -385,10 +396,11 @@ def test_classification_values_bit_for_bit(seed, K, N, Bt, Be, classes, expected
     r = uq.uncertainty_at(p[ev], y[ev], alpha, delta=0.05)
     assert float(alpha) == expected['tune_alpha']
     assert status.value == expected['status']
-    assert (float(U1), float(a1)) == (expected['gu_U'], expected['gu_alpha'])
-    assert (float(U2), float(a2)) == (expected['gu_eval_U'], expected['gu_eval_alpha'])
+    assert (float(a1), float(a2)) == (expected['gu_alpha'], expected['gu_eval_alpha'])
+    _assert_frozen(U1, expected['gu_U'], 'gu_U')
+    _assert_frozen(U2, expected['gu_eval_U'], 'gu_eval_U')
     for field, value in expected['eval'].items():
-        assert getattr(r, field) == value, field
+        _assert_frozen(getattr(r, field), value, field)
 
 
 # ---- 8. one exact target rule --------------------------------------------------------------
