@@ -23,8 +23,7 @@ build per hardware target) and `dev` is the default group, so pick exactly one. 
 GROUP only routes `torch`/`torchvision` to the right wheel index — it does NOT give `jax` GPU
 support. That comes from a separate EXTRA (`cuda13` / `rocm7-local`), which must be requested
 too, or `jax.default_backend()` silently falls back to `'cpu'` (with an easy-to-miss warning)
-while torch sees the GPU fine. Confirmed by resolution/execution on an RTX 3070 — see
-`.reports/2026-08-20_gpu_verification_3070.md` and `.reports/2026-08-20_gpu_packaging_fixes.md`;
+while torch sees the GPU fine. Confirmed by resolution/execution on an RTX 3070 (2026-08-20);
 the ROCm line below carries the identical defect by construction (same group/extra split) but
 was only checked by resolution, no ROCm hardware:
 
@@ -60,7 +59,7 @@ command, not a GPU sync command) has been observed to revert torch to `+cpu` whi
 `jax-cuda13-*` packages installed and `jax.default_backend()` still reporting `'gpu'`.
 
 ## Project status
-`utrace` is at `0.3.0` (`pyproject.toml`; it reached `v0.1.0` at the end of Phases 0-6 of the
+`utrace` is at `0.4.0` (`pyproject.toml`; it reached `v0.1.0` at the end of Phases 0-6 of the
 backend-agnostic migration, complete and tagged in `MIGRATION.md`'s `## Phase status`). What remains open — step-ladder items D and E2, ruff rungs
 2-3, and the items in `BACKLOG.md` — is scoped explicitly by `MIGRATION.md` itself as work beyond
 Phase 6, not a continuation of an ongoing refactor.
@@ -69,7 +68,13 @@ Phase 6, not a continuation of an ongoing refactor.
 measures `U` on a separate evaluation set and, given `delta`, the upper confidence bound `U_delta`
 (details in `CONTRIBUTING.md`). The `notebooks` dependency group carries what is needed to execute
 `notebooks/*.py` (jupytext, ipykernel, nbclient) alongside whichever `dev*` group is in use.
-Regression support is being developed on the branch `unify-clf-reg-utrace`; it is not merged.
+
+0.4.0 added regression: `score='abs_error'` (`AbsResidual`) measures the uncertainty of point
+predictions against a tolerance window `y_hat ± tol` chosen on the call, next to `LAC` for
+classification; both are score objects behind one `UncertaintyQuantifier`. It also added the bound
+objects (`Hoeffding`, `EmpiricalBernstein`, `Tightest`, `Betting`) and `uncertainty_budget`, which splits
+`U_delta` into the model's error and what the method adds. Classification results are bit-for-bit those
+of 0.3.0.
 
 Read `CONTRIBUTING.md` before touching any code, tests, or example scripts — it holds the
 canonical conventions and the dependency rule (core never imports torch), and applies regardless
